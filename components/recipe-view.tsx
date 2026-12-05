@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { duplicateRecipe } from "@/lib/blank";
 import { createBlankRecipe } from "@/lib/blank";
-import { createId, estimateSeconds, formatClock, formatGrams } from "@/lib/format";
+import { createId, estimateSeconds, formatClock, formatGrams, round1 } from "@/lib/format";
 import { text, type Locale } from "@/lib/i18n";
 import { addPour, distributeWater, pushDeltaToLast, removePour } from "@/lib/pours";
 import { seedById } from "@/lib/seed";
@@ -14,7 +14,6 @@ import {
   patterns,
   processes,
   roasts,
-  rpmSteps,
   validateRecipe,
   vessels,
   waterBalance,
@@ -25,7 +24,7 @@ import {
 import { AiPanel } from "./ai-panel";
 import { ExportPanel } from "./export-panel";
 import { useLab } from "./lab-context";
-import { PourTimeline } from "./pour-timeline";
+import { MiniTimeline, PourTimeline, temperatureColor } from "./pour-timeline";
 
 function num(value: number) {
   return Number.isFinite(value) ? String(value) : "";
@@ -161,7 +160,10 @@ export function RecipeView({ id }: { id: string }) {
       <div className="sheet-head">
         <h1>{text(locale, draft.meta.name)}</h1>
         <div className="actions">
-          <button type="button" className="btn" onClick={() => setEditing((value) => !value)}>
+          {editing ? (
+            <button type="button" className="btn" onClick={save}>{t.recipe.save}</button>
+          ) : null}
+          <button type="button" className={editing ? "btn-quiet" : "btn"} onClick={() => setEditing((value) => !value)}>
             {editing ? t.recipe.done : t.recipe.edit}
           </button>
           <button type="button" className="btn-quiet" onClick={() => {
@@ -177,7 +179,7 @@ export function RecipeView({ id }: { id: string }) {
           </button>
           <Link className="btn-quiet" href={`/compare?a=${draft.id}`}>{t.nav.compare}</Link>
           {draft.meta.sample ? (
-            <button type="button" className="btn-quiet" onClick={() => {
+            <button type="button" className="btn-text" onClick={() => {
               resetSampleRecipe(draft.id);
               const seed = seedById(draft.id);
               if (seed) {
@@ -189,7 +191,7 @@ export function RecipeView({ id }: { id: string }) {
               {t.recipe.reset}
             </button>
           ) : null}
-          <button type="button" className="btn-danger" onClick={() => {
+          <button type="button" className="btn-text danger" onClick={() => {
             if (!window.confirm(t.recipe.confirmDelete)) return;
             setLocalDirty(false);
             removeRecipe(draft.id);
@@ -206,7 +208,7 @@ export function RecipeView({ id }: { id: string }) {
         <article><span>Grind</span><strong>{draft.brew.grindSetting}</strong><em>{draft.brew.grinderRpm} RPM</em></article>
         <article><span>°C</span><strong>{Number.isFinite(peak) ? peak : "—"}</strong><em>{formatClock(estimateSeconds(draft.pours))}</em></article>
       </section>
-      <PourTimeline pours={draft.pours} />
+      {editing ? <div className="edit-ribbon"><MiniTimeline pours={draft.pours} /></div> : <PourTimeline pours={draft.pours} />}
 
       {editing ? (
         <Editor draft={draft} issues={issues} locale={locale} onChange={commit} />
@@ -224,7 +226,15 @@ export function RecipeView({ id }: { id: string }) {
 
       {editing ? (
         <div className="actionbar">
-          <span className="muted">{dirty ? t.recipe.unsaved : saved ? t.recipe.saved : text(locale, draft.bean.name)}</span>
+          <span className={issues.length ? "field-error" : "muted"}>
+            {issues.length > 0
+              ? `${issues.length} ${t.recipe.toFix}`
+              : dirty
+                ? t.recipe.unsaved
+                : saved
+                  ? t.recipe.saved
+                  : t.recipe.edit}
+          </span>
           <button type="button" className="btn" onClick={save}>{t.recipe.save}</button>
         </div>
       ) : null}
@@ -305,8 +315,8 @@ function Editor({
   }
 
   return (
-    <div className="stack">
-      <section className="panel">
+    <div className="stack editor-stack">
+      <section className="panel panel-story">
         <h2>{t.recipe.sections.story}</h2>
         <div className="form-grid">
           <label className="field">
@@ -344,7 +354,7 @@ function Editor({
         </div>
       </section>
 
-      <section className="panel">
+      <section className="panel panel-bean">
         <h2>{t.recipe.sections.bean}</h2>
         <div className="form-grid">
           <TextField label={t.fields.beanZh} value={draft.bean.name.zh} onChange={(zh) => onChange({ ...draft, bean: { ...draft.bean, name: { ...draft.bean.name, zh } } })} />
@@ -398,37 +408,23 @@ function Editor({
         </div>
       </section>
 
-      <section className="panel">
+      <section className="panel panel-brew">
         <h2>{t.recipe.sections.brew}</h2>
-        <div className="form-grid">
-          <label className="field">
-            <span>{t.fields.vessel}</span>
-            <select value={draft.brew.vessel} onChange={(event) => onChange({ ...draft, brew: { ...draft.brew, vessel: event.target.value as Recipe["brew"]["vessel"] } })}>
-              {vessels.map((vessel) => <option key={vessel} value={vessel}>{t.vessels[vessel]}</option>)}
-            </select>
-          </label>
-          <label className="field">
-            <span>{t.fields.dose}</span>
-            <input className="num" inputMode="decimal" step="0.1" value={num(draft.brew.doseG)} onChange={(event) => onChange({ ...draft, brew: { ...draft.brew, doseG: parseNum(event.target.value) } })} />
-          </label>
-          <label className="field">
-            <span>{t.fields.ratio}</span>
-            <input className="num" inputMode="decimal" step="0.1" value={num(draft.brew.ratio)} onChange={(event) => onChange({ ...draft, brew: { ...draft.brew, ratio: parseNum(event.target.value) } })} />
-          </label>
-          <label className="field">
-            <span>{t.fields.grind}</span>
-            <input className="num" inputMode="numeric" step="1" value={num(draft.brew.grindSetting)} onChange={(event) => onChange({ ...draft, brew: { ...draft.brew, grindSetting: parseNum(event.target.value) } })} />
-          </label>
-          <label className="field">
-            <span>{t.fields.rpm}</span>
-            <select value={draft.brew.grinderRpm} onChange={(event) => onChange({ ...draft, brew: { ...draft.brew, grinderRpm: parseNum(event.target.value) } })}>
-              {rpmSteps.map((rpm) => <option key={rpm} value={rpm}>{rpm}</option>)}
-            </select>
-          </label>
+        <div className="dials">
+          <Stepper label={t.fields.dose} value={draft.brew.doseG} step={0.5} onChange={(doseG) => onChange({ ...draft, brew: { ...draft.brew, doseG } })} />
+          <Stepper label={t.fields.ratio} value={draft.brew.ratio} step={0.5} onChange={(ratio) => onChange({ ...draft, brew: { ...draft.brew, ratio } })} />
+          <Stepper label={t.fields.grind} value={draft.brew.grindSetting} step={1} onChange={(grindSetting) => onChange({ ...draft, brew: { ...draft.brew, grindSetting } })} />
+          <Stepper label={t.fields.rpm} value={draft.brew.grinderRpm} step={10} onChange={(grinderRpm) => onChange({ ...draft, brew: { ...draft.brew, grinderRpm } })} />
         </div>
+        <label className="field" style={{ marginTop: "0.8rem", maxWidth: 220 }}>
+          <span>{t.fields.vessel}</span>
+          <select value={draft.brew.vessel} onChange={(event) => onChange({ ...draft, brew: { ...draft.brew, vessel: event.target.value as Recipe["brew"]["vessel"] } })}>
+            {vessels.map((vessel) => <option key={vessel} value={vessel}>{t.vessels[vessel]}</option>)}
+          </select>
+        </label>
       </section>
 
-      <section className="panel">
+      <section className="panel panel-pours">
         <h2>{t.recipe.sections.pours}</h2>
         <div className="balance">
           <div><span className="muted">{t.recipe.waterTarget}</span><b>{formatGrams(balance.target)} g</b></div>
@@ -443,39 +439,67 @@ function Editor({
           <button type="button" className="btn-quiet" onClick={() => onChange(distributeWater(draft))}>{t.recipe.redistribute}</button>
           <button type="button" className="btn-quiet" disabled={draft.pours.length >= 8} onClick={() => onChange(addPour(draft))}>{t.recipe.addPour}</button>
         </div>
-        {draft.pours.map((pour, index) => (
-          <div className="pour-edit" key={index}>
-            <header>
-              <strong>{index === 0 ? t.recipe.bloom : `${t.recipe.pour} ${index}`}</strong>
-              {index > 0 ? <button type="button" className="btn-quiet" onClick={() => onChange(removePour(draft, index))}>{t.recipe.removePour}</button> : <span className="muted">Bloom</span>}
-            </header>
-            <label className="field">
-              <span>{t.fields.water}</span>
-              <input className="num" inputMode="decimal" step="0.1" value={num(pour.waterG)} onChange={(event) => setPour(index, { waterG: parseNum(event.target.value) })} />
-            </label>
-            <label className="field">
-              <span>{t.fields.temp}</span>
-              <input className="num" inputMode="decimal" step="1" value={num(pour.temperatureC)} onChange={(event) => setPour(index, { temperatureC: parseNum(event.target.value) })} />
-            </label>
-            <label className="field">
-              <span>{t.fields.flow}</span>
-              <input className="num" inputMode="decimal" step="0.1" value={num(pour.flowMlPerS)} onChange={(event) => setPour(index, { flowMlPerS: parseNum(event.target.value) })} />
-            </label>
-            <label className="field">
-              <span>{t.fields.pattern}</span>
-              <select value={pour.pattern} onChange={(event) => setPour(index, { pattern: event.target.value as Pour["pattern"] })}>
-                {patterns.map((pattern) => <option key={pattern} value={pattern}>{t.patterns[pattern]}</option>)}
-              </select>
-            </label>
-            <label className="field">
-              <span>{t.fields.pause}</span>
-              <input className="num" inputMode="numeric" step="1" value={num(pour.pauseAfterS)} onChange={(event) => setPour(index, { pauseAfterS: parseNum(event.target.value) })} />
-            </label>
-          </div>
-        ))}
+        {draft.pours.map((pour, index) => {
+          const share = Math.max(12, Math.round(((Number.isFinite(pour.waterG) ? pour.waterG : 0) / (balance.sum || 1)) * 100));
+          return (
+            <article className="pour-card" key={index}>
+              <div className="pour-meter" style={{ background: temperatureColor(pour.temperatureC) }} aria-hidden="true">
+                <span style={{ height: `${share}%` }} />
+              </div>
+              <div>
+                <header>
+                  <strong>{String(index + 1).padStart(2, "0")} {index === 0 ? t.recipe.bloom : `${t.recipe.pour} ${index}`}</strong>
+                  {index > 0 ? (
+                    <button type="button" className="btn-text" onClick={() => onChange(removePour(draft, index))}>{t.recipe.removePour}</button>
+                  ) : null}
+                </header>
+                <div className="pour-fields">
+                  <Stepper label={t.fields.water} value={pour.waterG} step={1} onChange={(waterG) => setPour(index, { waterG })} />
+                  <Stepper label={t.fields.temp} value={pour.temperatureC} step={1} onChange={(temperatureC) => setPour(index, { temperatureC })} />
+                  <Stepper label={t.fields.flow} value={pour.flowMlPerS} step={0.1} onChange={(flowMlPerS) => setPour(index, { flowMlPerS })} />
+                  <Stepper label={t.fields.pause} value={pour.pauseAfterS} step={5} onChange={(pauseAfterS) => setPour(index, { pauseAfterS: Math.max(0, pauseAfterS) })} />
+                </div>
+                <div className="pattern-seg" role="group" aria-label={t.fields.pattern}>
+                  {patterns.map((pattern) => (
+                    <button key={pattern} type="button" className="chip" aria-pressed={pour.pattern === pattern} onClick={() => setPour(index, { pattern })}>
+                      {t.patterns[pattern]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </article>
+          );
+        })}
         <FieldError path="pours" issues={issues} locale={locale} />
       </section>
     </div>
+  );
+}
+
+function Stepper({
+  label,
+  value,
+  step,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  step: number;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <label className="stepper">
+      <span>{label}</span>
+      <span className="stepper-row">
+        <button type="button" aria-label={`${label} −`} onClick={() => onChange(round1((Number.isFinite(value) ? value : 0) - step))}>
+          −
+        </button>
+        <input className="num" inputMode="decimal" value={num(value)} onChange={(event) => onChange(parseNum(event.target.value))} />
+        <button type="button" aria-label={`${label} +`} onClick={() => onChange(round1((Number.isFinite(value) ? value : 0) + step))}>
+          +
+        </button>
+      </span>
+    </label>
   );
 }
 

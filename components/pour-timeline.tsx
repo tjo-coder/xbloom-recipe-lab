@@ -13,9 +13,24 @@ export function temperatureColor(celsius: number): string {
   return `rgb(${mix[0]} ${mix[1]} ${mix[2]})`;
 }
 
-export function PourTimeline({ pours }: { pours: Pour[] }) {
+export function PourTimeline({ pours, compact = false }: { pours: Pour[]; compact?: boolean }) {
   const { locale, t } = useLab();
   const total = pours.reduce((sum, pour) => sum + (Number.isFinite(pour.waterG) ? pour.waterG : 0), 0) || 1;
+  if (compact) {
+    return (
+      <ol className="pour-rows" aria-label={locale === "zh" ? "注水结构" : "Pour structure"}>
+        {pours.map((pour, index) => (
+          <li className="pour-row" key={`${pour.role}-${index}`}>
+            <span className="pour-swatch" style={{ background: temperatureColor(pour.temperatureC), width: `${Math.max(18, (pour.waterG / total) * 72)}px` }} />
+            <span>
+              <b>{String(index + 1).padStart(2, "0")} {pour.role === "bloom" ? t.recipe.bloom : `${t.recipe.pour} ${index}`}</b>
+              <span className="mono"> {formatGrams(pour.waterG)} g · {pour.temperatureC}°C · {t.patterns[pour.pattern]} · {pour.flowMlPerS} ml/s · {pour.pauseAfterS}s</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    );
+  }
   return (
     <div className="timeline" aria-label={locale === "zh" ? "注水结构" : "Pour structure"}>
       {pours.map((pour, index) => (

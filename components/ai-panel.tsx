@@ -81,7 +81,7 @@ export function AiPanel({
   return (
     <section className="panel" aria-labelledby="ai-title">
       <h2 id="ai-title">{t.ai.kicker}</h2>
-      <p className="story">{t.ai.title}</p>
+      {ready && configured ? <p className="story">{t.ai.title}</p> : null}
       {!ready ? <p className="muted">…</p> : configured ? (
         <div className="stack" style={{ marginTop: "0.8rem" }}>
           <div className="chips">

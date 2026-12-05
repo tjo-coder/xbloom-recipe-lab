@@ -8,21 +8,21 @@ import type { Recipe } from "@/lib/schema";
 import { useLab } from "./lab-context";
 import { PourTimeline } from "./pour-timeline";
 
-function rows(a: Recipe, b: Recipe, labels: ReturnType<typeof useLab>["t"]["diff"]) {
+function rows(a: Recipe, b: Recipe, copy: ReturnType<typeof useLab>["t"]) {
   const peak = (recipe: Recipe) => Math.max(...recipe.pours.map((pour) => pour.temperatureC));
   const pairs: Array<[string, string, string]> = [
-    [labels.dose, `${formatGrams(a.brew.doseG)} g`, `${formatGrams(b.brew.doseG)} g`],
-    [labels.ratio, `1:${a.brew.ratio}`, `1:${b.brew.ratio}`],
-    [labels.water, `${formatGrams(targetWaterG(a.brew.doseG, a.brew.ratio))} g`, `${formatGrams(targetWaterG(b.brew.doseG, b.brew.ratio))} g`],
-    [labels.grind, String(a.brew.grindSetting), String(b.brew.grindSetting)],
-    [labels.rpm, String(a.brew.grinderRpm), String(b.brew.grinderRpm)],
-    [labels.vessel, a.brew.vessel, b.brew.vessel],
-    [labels.roast, a.bean.roast, b.bean.roast],
-    [labels.process, a.bean.process, b.bean.process],
-    [labels.intent, a.meta.intent, b.meta.intent],
-    [labels.pours, String(a.pours.length), String(b.pours.length)],
-    [labels.peak, `${peak(a)}°C`, `${peak(b)}°C`],
-    [labels.time, formatClock(estimateSeconds(a.pours)), formatClock(estimateSeconds(b.pours))],
+    [copy.diff.dose, `${formatGrams(a.brew.doseG)} g`, `${formatGrams(b.brew.doseG)} g`],
+    [copy.diff.ratio, `1:${a.brew.ratio}`, `1:${b.brew.ratio}`],
+    [copy.diff.water, `${formatGrams(targetWaterG(a.brew.doseG, a.brew.ratio))} g`, `${formatGrams(targetWaterG(b.brew.doseG, b.brew.ratio))} g`],
+    [copy.diff.grind, String(a.brew.grindSetting), String(b.brew.grindSetting)],
+    [copy.diff.rpm, String(a.brew.grinderRpm), String(b.brew.grinderRpm)],
+    [copy.diff.vessel, copy.vessels[a.brew.vessel], copy.vessels[b.brew.vessel]],
+    [copy.diff.roast, copy.roasts[a.bean.roast], copy.roasts[b.bean.roast]],
+    [copy.diff.process, copy.processes[a.bean.process], copy.processes[b.bean.process]],
+    [copy.diff.intent, copy.intents[a.meta.intent], copy.intents[b.meta.intent]],
+    [copy.diff.pours, String(a.pours.length), String(b.pours.length)],
+    [copy.diff.peak, `${peak(a)}°C`, `${peak(b)}°C`],
+    [copy.diff.time, formatClock(estimateSeconds(a.pours)), formatClock(estimateSeconds(b.pours))],
   ];
   return pairs.map(([label, left, right]) => ({ label, left, right, changed: left !== right }));
 }
@@ -37,7 +37,7 @@ export function CompareView() {
   const bId = params.get("b") || fallbackB;
   const a = recipes.find((recipe) => recipe.id === aId) ?? recipes[0];
   const b = recipes.find((recipe) => recipe.id === bId) ?? recipes[1] ?? recipes[0];
-  const diff = useMemo(() => (a && b ? rows(a, b, t.diff) : []), [a, b, t.diff]);
+  const diff = useMemo(() => (a && b ? rows(a, b, t) : []), [a, b, t]);
 
   function setSide(key: "a" | "b", id: string) {
     const next = new URLSearchParams(params.toString());
@@ -66,7 +66,7 @@ export function CompareView() {
               </select>
               <h3 className="story" style={{ margin: "0.8rem 0 0.3rem" }}>{text(locale, recipe.meta.name)}</h3>
               <p className="muted">{text(locale, recipe.bean.country)} · {text(locale, recipe.bean.region)} · {t.roasts[recipe.bean.roast]}</p>
-              <PourTimeline pours={recipe.pours} />
+              <PourTimeline pours={recipe.pours} compact />
             </section>
           );
         })}

@@ -7,7 +7,7 @@ import { validateRecipe, type Recipe } from "@/lib/schema";
 import { useLab } from "./lab-context";
 
 export function ExportPanel({ recipe }: { recipe: Recipe }) {
-  const { locale, t } = useLab();
+  const { t } = useLab();
   const [profile, setProfile] = useState<LabProfile | null>(null);
   const [copied, setCopied] = useState("");
   const valid = validateRecipe(recipe);
@@ -47,6 +47,7 @@ export function ExportPanel({ recipe }: { recipe: Recipe }) {
               ))}
             </ul>
           ) : null}
+          <p className="mono muted">{profile.checksumSha256.slice(0, 12)} · {profile.format} {profile.formatVersion}</p>
           <div className="inline-actions">
             <button type="button" className="btn" onClick={() => downloadJson(`${recipe.id}.profile.json`, profile)}>
               {t.recipe.download} {t.recipe.profileJson}
@@ -58,14 +59,13 @@ export function ExportPanel({ recipe }: { recipe: Recipe }) {
               {copied === "profile" ? t.recipe.copied : `${t.recipe.copy} profile`}
             </button>
           </div>
-          <pre className="pre" style={{ marginTop: "0.8rem" }}>{JSON.stringify(profile, null, 2)}</pre>
+          <details className="json-fold">
+            <summary>{t.recipe.showJson}</summary>
+            <pre className="pre">{JSON.stringify(profile, null, 2)}</pre>
+          </details>
         </>
       ) : (
-        <ul className="issues">
-          {valid.ok
-            ? null
-            : valid.issues.slice(0, 8).map((issue) => <li key={`${issue.path}-${issue.en}`}>{locale === "zh" ? issue.zh : issue.en}</li>)}
-        </ul>
+        <p className="banner warn">{t.recipe.exportBlocked}</p>
       )}
     </section>
   );

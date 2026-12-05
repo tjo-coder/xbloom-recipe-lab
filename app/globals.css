@@ -374,18 +374,15 @@ button { cursor: pointer; }
 }
 .banner.warn { background: color-mix(in srgb, var(--honey) 28%, var(--paper-2)); color: var(--ink); }
 .actionbar {
-  position: sticky;
-  bottom: 0.75rem;
   display: flex;
   justify-content: space-between;
   gap: 0.6rem;
   align-items: center;
-  margin-top: 0.8rem;
-  padding: 0.65rem;
+  margin-top: 0.2rem;
+  padding: 0.65rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: color-mix(in srgb, var(--paper-2) 92%, transparent);
-  backdrop-filter: blur(14px);
+  background: var(--paper-2);
 }
 .muted { color: var(--ink-soft); }
 .stack { display: flex; flex-direction: column; gap: 0.8rem; }
@@ -412,6 +409,84 @@ table.diff tr.changed td:first-child { color: var(--copper-deep); }
 .rules { margin: 0.4rem 0 0; padding-left: 1.1rem; }
 .rules li { margin: 0.35rem 0; }
 
+input::placeholder, textarea::placeholder { color: color-mix(in srgb, var(--ink-soft) 62%, transparent); }
+
+.btn-text {
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  padding: 0.45rem 0.35rem;
+}
+.btn-text.danger { color: var(--danger); }
+.editor-stack .panel-brew { order: 1; }
+.editor-stack .panel-pours { order: 2; }
+.editor-stack .panel-story { order: 3; }
+.editor-stack .panel-bean { order: 4; }
+.edit-ribbon { margin: -0.4rem 0 1rem; }
+.dials, .pour-fields { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.65rem; }
+.stepper { display: flex; flex-direction: column; gap: 0.28rem; min-width: 0; }
+.stepper > span:first-child { font-size: 0.75rem; color: var(--ink-soft); }
+.stepper-row, .key-row { display: flex; align-items: center; gap: 0.28rem; }
+.key-row input { flex: 1; min-width: 0; }
+.stepper-row button {
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+}
+.stepper-row input {
+  min-width: 0;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  padding: 0.3rem 0.2rem;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+}
+.pour-card {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 0.85rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--line);
+}
+.pour-card header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.55rem; }
+.pour-card header strong { font-family: var(--font-mono); font-weight: 500; letter-spacing: 0.06em; }
+.pour-meter { border-radius: 99px; min-height: 100%; }
+.pattern-seg { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.7rem; }
+.trust {
+  margin-top: 0.9rem;
+  padding: 0.75rem 0.85rem 0.35rem;
+  border-radius: 14px;
+  background: var(--paper);
+  border: 1px dashed var(--line);
+}
+.trust strong {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--copper-deep);
+}
+.trust ul { margin: 0; padding-left: 1.1rem; }
+.trust li { margin: 0.28rem 0 0.45rem; color: var(--ink-soft); }
+.json-fold { margin-top: 0.85rem; }
+.json-fold summary { cursor: pointer; color: var(--ink-soft); }
+.json-fold .pre { margin-top: 0.6rem; }
+.pour-rows { list-style: none; margin: 0.7rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.pour-row { display: grid; grid-template-columns: 78px minmax(0, 1fr); gap: 0.55rem; align-items: center; }
+.pour-swatch { display: block; height: 10px; border-radius: 99px; }
+.pour-row b { font-family: var(--font-mono); font-size: 0.72rem; letter-spacing: 0.04em; }
+.pour-row .mono { display: block; margin-top: 0.12rem; }
+table.diff tr.changed { background: color-mix(in srgb, var(--copper) 12%, transparent); }
+table.diff tr.same { color: var(--ink-soft); }
+
 @media (max-width: 980px) {
   .hero, .bench, .compare-grid, .grid { grid-template-columns: 1fr; }
   .readout { grid-template-columns: 1fr 1fr; }
@@ -420,7 +495,8 @@ table.diff tr.changed td:first-child { color: var(--copper-deep); }
   .timeline { flex-direction: column; overflow-x: visible; }
   .stage { flex: none; }
   .display { font-size: 2.15rem; max-width: none; }
-  .pour-edit { grid-template-columns: 1fr 1fr; }
+  .dials, .pour-fields { grid-template-columns: 1fr 1fr; }
+  .pour-card { grid-template-columns: 12px minmax(0, 1fr); }
   .topbar { flex-wrap: wrap; }
   .nav { order: 3; width: 100%; }
 }

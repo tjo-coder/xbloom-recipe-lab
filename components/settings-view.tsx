@@ -64,8 +64,7 @@ function SettingsForm() {
       <p className="kicker">{t.settings.kicker}</p>
       <h1 className="display">{t.settings.title}</h1>
       <p className="lede">{t.settings.lede}</p>
-      <section className="panel" style={{ marginTop: "1.2rem", maxWidth: 760 }}>
-        <h2>{t.settings.provider}</h2>
+      <form className="panel" style={{ marginTop: "1.2rem", maxWidth: 720 }} onSubmit={(event) => { event.preventDefault(); void testConnection(); }}>
         <div className="chips" style={{ marginBottom: "0.9rem" }}>
           {providerPresets.map((preset) => (
             <button
@@ -73,60 +72,65 @@ function SettingsForm() {
               type="button"
               className="chip"
               aria-pressed={form.providerLabel === preset.label}
-              onClick={() => setForm((current) => ({ ...current, providerLabel: preset.label, baseUrl: preset.baseUrl, model: preset.model }))}
+              onClick={() => setForm((current) => ({ ...current, providerLabel: preset.label, baseUrl: preset.baseUrl, model: current.model && current.providerLabel === preset.label ? current.model : preset.model }))}
             >
               {preset.label}
             </button>
           ))}
-          <button type="button" className="chip" aria-pressed={form.providerLabel === "Custom"} onClick={() => update("providerLabel", "Custom")}>
+          <button type="button" className="chip" aria-pressed={form.providerLabel === "Custom" || (form.providerLabel !== "" && !providerPresets.some((preset) => preset.label === form.providerLabel))} onClick={() => update("providerLabel", "Custom")}>
             Custom
           </button>
         </div>
-        <div className="form-grid">
+        <div className="stack">
           <label className="field">
-            <span>{t.settings.provider}</span>
+            <span>{t.settings.label}</span>
             <input value={form.providerLabel} onChange={(event) => update("providerLabel", event.target.value)} />
           </label>
           <label className="field">
-            <span>{t.settings.model}</span>
-            <input id="model-name" list="lab-models" aria-describedby="model-hint" value={form.model} onChange={(event) => update("model", event.target.value)} />
-          </label>
-          <p id="model-hint" className="muted" style={{ gridColumn: "1 / -1", margin: 0 }}>{t.settings.modelHint}</p>
-          <label className="field wide">
             <span>{t.settings.baseUrl}</span>
             <input id="base-url" className="num" aria-describedby="base-hint" value={form.baseUrl} onChange={(event) => update("baseUrl", event.target.value)} placeholder="https://api.openai.com/v1" spellCheck={false} />
+            <span id="base-hint" className="muted">{t.settings.baseHint}</span>
           </label>
-          <p id="base-hint" className="muted" style={{ gridColumn: "1 / -1", margin: 0 }}>{t.settings.baseHint}</p>
-          <label className="field wide">
+          <label className="field">
             <span>{t.settings.apiKey}</span>
-            <input
-              id="api-key"
-              aria-describedby="key-hint"
-              type={showKey ? "text" : "password"}
-              value={form.apiKey}
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(event) => update("apiKey", event.target.value)}
-            />
+            <span className="key-row">
+              <input
+                id="api-key"
+                aria-describedby="key-hint"
+                type={showKey ? "text" : "password"}
+                value={form.apiKey}
+                autoComplete="off"
+                spellCheck={false}
+                onChange={(event) => update("apiKey", event.target.value)}
+              />
+              <button type="button" className="btn-quiet" onClick={() => setShowKey((value) => !value)}>
+                {showKey ? t.settings.hide : t.settings.show}
+              </button>
+            </span>
+            <span id="key-hint" className="muted">{isLoopback(form.baseUrl) ? t.settings.loopback : null}</span>
           </label>
-          <p id="key-hint" className="muted" style={{ gridColumn: "1 / -1", margin: 0 }}>{isLoopback(form.baseUrl) ? t.settings.loopback : t.settings.localOnly}</p>
+          <label className="field">
+            <span>{t.settings.model}</span>
+            <input id="model-name" value={form.model} onChange={(event) => update("model", event.target.value)} spellCheck={false} />
+            <span className="muted">{t.settings.modelHint}</span>
+          </label>
         </div>
-        <datalist id="lab-models">
-          {(result?.sampleModels ?? []).map((model) => (
-            <option key={model} value={model} />
-          ))}
-        </datalist>
+        <aside className="trust">
+          <strong>{t.settings.trustTitle}</strong>
+          <ul>
+            <li>{t.settings.trustBrowser}</li>
+            <li>{t.settings.trustServer}</li>
+            <li>{t.settings.trustRepo}</li>
+          </ul>
+        </aside>
         <div className="inline-actions" style={{ marginTop: "0.9rem" }}>
-          <button type="button" className="btn" disabled={pending} onClick={() => void testConnection()}>
+          <button type="submit" className="btn" disabled={pending}>
             {pending ? t.settings.testing : t.settings.test}
           </button>
-          <button type="button" className="btn-quiet" onClick={() => { saveSettings(form); setNotice(t.settings.saved); }}>
+          <button type="button" className="btn-quiet" onClick={() => { saveSettings(form); setResult(null); setNotice(t.settings.saved); }}>
             {t.settings.save}
           </button>
-          <button type="button" className="btn-quiet" onClick={() => setShowKey((value) => !value)}>
-            {showKey ? t.settings.hide : t.settings.show}
-          </button>
-          <button type="button" className="btn-danger" onClick={() => {
+          <button type="button" className="btn-text danger" onClick={() => {
             clearApiSettings();
             setForm({ providerLabel: "", baseUrl: "", apiKey: "", model: "" });
             setResult(null);
@@ -135,7 +139,7 @@ function SettingsForm() {
             {t.settings.clear}
           </button>
         </div>
-        {notice ? <p className={result?.ok ? "banner" : "banner warn"}>{notice}</p> : null}
+        {notice ? <p className={result?.ok ? "banner" : result ? "banner warn" : "banner"}>{notice}</p> : null}
         {result?.ok ? (
           <div className="stack">
             <p className="mono">
@@ -143,11 +147,17 @@ function SettingsForm() {
               {form.model ? ` · ${result.modelListed ? t.settings.listed : t.settings.missing}` : ""}
             </p>
             {result.sampleModels && result.sampleModels.length > 0 ? (
-              <p className="muted">{t.settings.models}: {result.sampleModels.join(", ")}</p>
+              <div className="pattern-seg" aria-label={t.settings.pickModel}>
+                {result.sampleModels.map((model) => (
+                  <button key={model} type="button" className="chip" aria-pressed={form.model === model} onClick={() => update("model", model)}>
+                    {model}
+                  </button>
+                ))}
+              </div>
             ) : null}
           </div>
         ) : null}
-      </section>
+      </form>
     </main>
   );
 }
