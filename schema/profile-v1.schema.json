@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recipe-lab.local/schema/profile/v1.json",
+  "title": "xBloom Recipe Lab executable profile",
+  "description": "Version 1.0.0 compiled profile. A structured lab document a later control layer could consume. It is not an xBloom device protocol and must not be sent to hardware.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "formatVersion", "compiledAt", "disclaimer", "source", "parameters", "stages", "totals", "warnings", "checksumSha256"],
+  "properties": {
+    "format": { "const": "xbloom.lab.profile" },
+    "formatVersion": { "const": "1.0.0" },
+    "compiledAt": { "type": "string", "format": "date-time" },
+    "disclaimer": { "type": "string", "minLength": 20 },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["recipeId", "schemaVersion", "name"],
+      "properties": {
+        "recipeId": { "type": "string" },
+        "schemaVersion": { "const": "1.0.0" },
+        "name": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["zh", "en"],
+          "properties": {
+            "zh": { "type": "string" },
+            "en": { "type": "string" }
+          }
+        }
+      }
+    },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vessel", "doseG", "ratio", "waterG", "grindSetting", "grinderRpm"],
+      "properties": {
+        "vessel": { "enum": ["omni", "unspecified"] },
+        "doseG": { "type": "number" },
+        "ratio": { "type": "number" },
+        "waterG": { "type": "number" },
+        "grindSetting": { "type": "integer" },
+        "grinderRpm": { "type": "integer" }
+      }
+    },
+    "stages": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["index", "kind", "volumeMl", "temperatureC", "flowMlPerS", "pattern", "pauseAfterS", "startOffsetS", "durationS"],
+        "properties": {
+          "index": { "type": "integer", "minimum": 0 },
+          "kind": { "enum": ["bloom", "pour"] },
+          "volumeMl": { "type": "number" },
+          "temperatureC": { "type": "number" },
+          "flowMlPerS": { "type": "number" },
+          "pattern": { "enum": ["center", "spiral", "circular"] },
+          "pauseAfterS": { "type": "number" },
+          "startOffsetS": { "type": "number" },
+          "durationS": { "type": "number" }
+        }
+      }
+    },
+    "totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["waterMl", "estimatedTimeS", "peakTemperatureC"],
+      "properties": {
+        "waterMl": { "type": "number" },
+        "estimatedTimeS": { "type": "number" },
+        "peakTemperatureC": { "type": "number" }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code", "message"],
+        "properties": {
+          "code": {
+            "enum": [
+              "grind-outside-filter-band",
+              "flow-outside-studio-band",
+              "dose-outside-typical",
+              "temperature-high"
+            ]
+          },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "checksumSha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+  }
+}

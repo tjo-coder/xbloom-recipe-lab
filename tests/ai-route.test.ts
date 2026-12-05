@@ -1,0 +1,136 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { POST as postRecipe } from "../app/api/ai/recipe/route";
+import { POST as postTest } from "../app/api/ai/test/route";
+import { seedRecipes } from "../lib/seed";
+
+const KEY = "sk-test-route-key-should-not-leak";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function jsonRequest(url: string, body: unknown) {
+  return new Request(url, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+describe("AI proxy routes", () => {
+  it("refuses a hosted provider with no key and does not call fetch", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await postTest(
+      jsonRequest("http://lab.local/api/ai/test", {
+        baseUrl: "https://api.openai.com/v1",
+        apiKey: "",
+        model: "gpt-4o-mini",
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+    const payload = (await response.json()) as { error?: string };
+    expect(JSON.stringify(payload)).not.toContain(KEY);
+  });
+
+  it("tests a loopback model list without logging the key", async () => {
+    const logs: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((message) => {
+      logs.push(String(message));
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(JSON.stringify({ data: [{ id: "lab-model" }, { id: "other" }] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
+    const response = await postTest(
+      jsonRequest("http://lab.local/api/ai/test", {
+        baseUrl: "http://127.0.0.1:4010/v1",
+        apiKey: KEY,
+        model: "lab-model",
+      }),
+    );
+    expect(response.status).toBe(200);
+    const payload = (await response.json()) as { modelListed: boolean; modelCount: number };
+    expect(payload.modelListed).toBe(true);
+    expect(payload.modelCount).toBe(2);
+    expect(JSON.stringify(payload)).not.toContain(KEY);
+    expect(logs.join("\n")).not.toContain(KEY);
+  });
+
+  it("returns a validated recipe and redacts the key from upstream errors", async () => {
+    const logs: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((message) => logs.push(String(message)));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        return new Response(`key ${KEY} was rejected`, { status: 401, headers: { "content-type": "text/plain" } });
+      }),
+    );
+    const failed = await postRecipe(
+      jsonRequest("http://lab.local/api/ai/recipe", {
+        baseUrl: "http://127.0.0.1:4010/v1",
+        apiKey: KEY,
+        model: "lab-model",
+        mode: "create",
+        request: "a washed Ethiopia for clarity",
+      }),
+    );
+    const failedBody = (await failed.json()) as { detail?: string };
+    expect(failed.status).toBe(502);
+    expect(failedBody.detail).toContain("[redacted]");
+    expect(failedBody.detail).not.toContain(KEY);
+    expect(logs.join("\n")).not.toContain(KEY);
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        const body = JSON.parse(String(init?.body));
+        expect(body.messages[0].content).not.toContain(KEY);
+        const recipe = structuredClone(seedRecipes[0]);
+        recipe.id = "recipe-model-output";
+        recipe.meta.sample = false;
+        return new Response(
+          JSON.stringify({
+            choices: [{ message: { content: "```json\n" + JSON.stringify({ recipe }) + "\n```" } }],
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        );
+      }),
+    );
+    const ok = await postRecipe(
+      jsonRequest("http://lab.local/api/ai/recipe", {
+        baseUrl: "http://127.0.0.1:4010/v1",
+        apiKey: KEY,
+        model: "lab-model",
+        mode: "adjust",
+        request: "keep the florals",
+        recipe: seedRecipes[0],
+      }),
+    );
+    const payload = (await ok.json()) as { recipe: { id: string } };
+    expect(ok.status).toBe(200);
+    expect(payload.recipe.id).toBe("recipe-model-output");
+    expect(JSON.stringify(payload)).not.toContain(KEY);
+  });
+
+  it("blocks the metadata address", async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+    const response = await postTest(
+      jsonRequest("http://lab.local/api/ai/test", {
+        baseUrl: "http://169.254.169.254/v1",
+        apiKey: KEY,
+        model: "x",
+      }),
+    );
+    expect(response.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

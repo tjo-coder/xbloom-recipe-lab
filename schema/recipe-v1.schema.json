@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://recipe-lab.local/schema/recipe/v1.json",
+  "title": "xBloom Recipe Lab recipe",
+  "description": "Version 1.0.0 of the xBloom Recipe Lab recipe document. A lab record of bean, dose, grind, and pour stages. Not an xBloom device protocol.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "schemaVersion", "id", "meta", "bean", "brew", "pours"],
+  "properties": {
+    "schema": { "const": "xbloom.lab.recipe" },
+    "schemaVersion": { "const": "1.0.0" },
+    "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{1,70}$" },
+    "meta": { "$ref": "#/$defs/meta" },
+    "bean": { "$ref": "#/$defs/bean" },
+    "brew": { "$ref": "#/$defs/brew" },
+    "pours": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "description": "The first stage is the bloom. Later stages are pours. Water should sum to doseG × ratio within 0.2 g. That sum is enforced by the lab validator.",
+      "prefixItems": [
+        {
+          "allOf": [
+            { "$ref": "#/$defs/pour" },
+            { "properties": { "role": { "const": "bloom" } } }
+          ]
+        }
+      ],
+      "items": { "$ref": "#/$defs/pour" }
+    }
+  },
+  "$defs": {
+    "localized": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["zh", "en"],
+      "properties": {
+        "zh": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "en": { "type": "string", "minLength": 1, "maxLength": 80 }
+      }
+    },
+    "story": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["zh", "en"],
+      "properties": {
+        "zh": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "en": { "type": "string", "minLength": 1, "maxLength": 500 }
+      }
+    },
+    "note": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["zh", "en"],
+      "properties": {
+        "zh": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "en": { "type": "string", "minLength": 1, "maxLength": 40 }
+      }
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "author", "createdAt", "updatedAt", "sample", "intent", "tags", "story"],
+      "properties": {
+        "name": { "$ref": "#/$defs/localized" },
+        "author": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "sample": { "type": "boolean" },
+        "intent": { "enum": ["clarity", "sweetness", "body", "balance"] },
+        "tags": {
+          "type": "array",
+          "maxItems": 8,
+          "items": { "type": "string", "minLength": 1, "maxLength": 24 }
+        },
+        "story": { "$ref": "#/$defs/story" }
+      }
+    },
+    "bean": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "country", "region", "station", "producer", "variety", "process", "roast", "elevationM", "tastingNotes"],
+      "properties": {
+        "name": { "$ref": "#/$defs/localized" },
+        "country": { "$ref": "#/$defs/localized" },
+        "region": { "$ref": "#/$defs/localized" },
+        "station": { "type": "string", "maxLength": 80 },
+        "producer": { "type": "string", "maxLength": 80 },
+        "variety": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "process": { "enum": ["washed", "natural", "honey", "pulped-natural", "wet-hulled", "anaerobic"] },
+        "roast": { "enum": ["light", "medium-light", "medium", "medium-dark", "dark"] },
+        "elevationM": { "type": "integer", "minimum": 0, "maximum": 2600 },
+        "tastingNotes": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "items": { "$ref": "#/$defs/note" }
+        }
+      }
+    },
+    "brew": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["vessel", "doseG", "ratio", "grindSetting", "grinderRpm"],
+      "properties": {
+        "vessel": { "enum": ["omni", "unspecified"] },
+        "doseG": { "type": "number", "minimum": 8, "maximum": 22 },
+        "ratio": { "type": "number", "minimum": 13, "maximum": 18 },
+        "grindSetting": { "type": "integer", "minimum": 1, "maximum": 80 },
+        "grinderRpm": { "enum": [60, 70, 80, 90, 100, 110, 120] }
+      }
+    },
+    "pour": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "waterG", "temperatureC", "flowMlPerS", "pattern", "pauseAfterS"],
+      "properties": {
+        "role": { "enum": ["bloom", "pour"] },
+        "waterG": { "type": "number", "exclusiveMinimum": 0, "maximum": 400 },
+        "temperatureC": { "type": "number", "minimum": 40, "maximum": 98 },
+        "flowMlPerS": { "type": "number", "minimum": 2, "maximum": 6 },
+        "pattern": { "enum": ["center", "spiral", "circular"] },
+        "pauseAfterS": { "type": "number", "minimum": 0, "maximum": 90 }
+      }
+    }
+  }
+}
