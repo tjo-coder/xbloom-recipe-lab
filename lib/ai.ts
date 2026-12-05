@@ -80,15 +80,38 @@ Rules:
 - id must match ^[a-z0-9][a-z0-9-]{1,70}$.
 - Do not include API keys, URLs, or any secret.`;
 
+export type RecipeHistoryTurn = { role: "user" | "assistant"; request: string };
+export type ChatMessage = { role: "system" | "user" | "assistant"; content: string };
+
+const HISTORY_MAX_TURNS = 8;
+const HISTORY_MAX_CHARS = 6000;
+const HISTORY_TURN_MAX_CHARS = 2000;
+
+function historyMessages(history: RecipeHistoryTurn[]): ChatMessage[] {
+  const messages: ChatMessage[] = [];
+  let chars = 0;
+  for (let index = history.length - 1; index >= 0 && messages.length < HISTORY_MAX_TURNS; index -= 1) {
+    const content = history[index].request.trim().slice(0, HISTORY_TURN_MAX_CHARS);
+    if (!content) continue;
+    if (chars + content.length > HISTORY_MAX_CHARS) break;
+    messages.unshift({ role: history[index].role, content });
+    chars += content.length;
+  }
+  return messages;
+}
+
 export function buildRecipeMessages(input: {
   mode: "adjust" | "create";
   request: string;
   recipe?: Recipe;
-}): Array<{ role: "system" | "user"; content: string }> {
+  history?: RecipeHistoryTurn[];
+}): ChatMessage[] {
   const today = new Date().toISOString();
+  const prior = historyMessages(input.history ?? []);
   if (input.mode === "adjust" && input.recipe) {
     return [
       { role: "system", content: FIELD_GUIDE },
+      ...prior,
       {
         role: "user",
         content: `Adjust the current recipe to satisfy the request. Keep id "${input.recipe.id}". Set sample to ${input.recipe.meta.sample}. Keep createdAt "${input.recipe.meta.createdAt}". Set updatedAt "${today}". Return the full recipe.\n\nRequest:\n${input.request}\n\nCurrent recipe:\n${JSON.stringify(input.recipe)}`,
@@ -97,6 +120,7 @@ export function buildRecipeMessages(input: {
   }
   return [
     { role: "system", content: FIELD_GUIDE },
+    ...prior,
     {
       role: "user",
       content: `Create a new lab recipe. sample must be false. author "Recipe Lab · AI". createdAt and updatedAt "${today}". Choose a fresh lowercase id beginning with "recipe-".\n\nRequest:\n${input.request}`,
