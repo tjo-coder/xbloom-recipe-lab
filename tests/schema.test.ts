@@ -3,6 +3,7 @@ import addFormats from "ajv-formats";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { compileProfile } from "../lib/compile";
+import { round1 } from "../lib/format";
 import { seedRecipes } from "../lib/seed";
 import { validateRecipe } from "../lib/schema";
 import recipeSchema from "../schema/recipe-v1.schema.json";
@@ -50,7 +51,16 @@ describe("recipe schema", () => {
       expect(validateProfileDocument(profile), JSON.stringify(validateProfileDocument.errors)).toBe(true);
       const again = await compileProfile(recipe, "2026-01-01T00:00:00.000Z");
       expect(again.checksumSha256).toBe(profile.checksumSha256);
+      const last = profile.stages[profile.stages.length - 1];
+      expect(profile.totals.estimatedTimeS).toBe(round1(last.startOffsetS + last.durationS + last.pauseAfterS));
     }
+  });
+
+  it("rejects a bloom after the first stage in zod and the published schema", () => {
+    const recipe = structuredClone(seedRecipes[0]);
+    recipe.pours[1].role = "bloom";
+    expect(validateRecipe(recipe).ok).toBe(false);
+    expect(validateRecipeDocument(recipe)).toBe(false);
   });
 
   it("warns when a lab value leaves the commonly published hardware band", async () => {

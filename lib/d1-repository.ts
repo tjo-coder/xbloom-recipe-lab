@@ -1,4 +1,6 @@
-import type { Recipe } from "./schema";
+import { validateRecipe, type Recipe } from "./schema";
+
+export const RECIPE_COLUMNS = ["id", "schema_version", "sample", "name_zh", "name_en", "updated_at", "document"] as const;
 
 /**
  * Long-term D1 adapter. The public demo does not bind a database;
@@ -18,18 +20,37 @@ export interface D1Like {
 
 type RecipeRow = { document: string };
 
+function storedDocument(recipe: Recipe): string {
+  return JSON.stringify(recipe);
+}
+
 export async function listRecipeDocuments(db: D1Like): Promise<string[]> {
   const result = await db
     .prepare("SELECT document FROM recipes ORDER BY updated_at DESC")
     .bind()
     .all<RecipeRow>();
-  return (result.results ?? []).map((row) => row.document);
+  const documents: string[] = [];
+  for (const row of result.results ?? []) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(row.document);
+    } catch {
+      continue;
+    }
+    const recipe = validateRecipe(parsed);
+    if (!recipe.ok) continue;
+    documents.push(storedDocument(recipe.recipe));
+  }
+  return documents;
 }
 
-export async function upsertRecipeDocument(db: D1Like, recipe: Recipe): Promise<void> {
+export async function upsertRecipeDocument(db: D1Like, input: unknown): Promise<void> {
+  const parsed = validateRecipe(input);
+  if (!parsed.ok) throw new Error("invalid_recipe");
+  const recipe = parsed.recipe;
   await db
     .prepare(
-      `INSERT INTO recipes (id, schema_version, sample, name_zh, name_en, updated_at, document)
+      `INSERT INTO recipes (${RECIPE_COLUMNS.join(", ")})
        VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET
          schema_version = excluded.schema_version,
@@ -46,7 +67,7 @@ export async function upsertRecipeDocument(db: D1Like, recipe: Recipe): Promise<
       recipe.meta.name.zh,
       recipe.meta.name.en,
       recipe.meta.updatedAt,
-      JSON.stringify(recipe),
+      storedDocument(recipe),
     )
     .run();
 }

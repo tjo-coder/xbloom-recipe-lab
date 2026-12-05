@@ -76,6 +76,7 @@ Rules:
 - grindSetting integer 1–80. grinderRpm one of 60,70,80,90,100,110,120.
 - temperatureC 40–98. flowMlPerS 2–6. pattern center|spiral|circular. pauseAfterS 0–90. At most 8 pours.
 - This is a lab recipe, not a command to a machine. Do not invent a device protocol.
+- Do not add properties. Iced-coffee fields (ice, hot water, bypass) are not part of this recipe.
 - id must match ^[a-z0-9][a-z0-9-]{1,70}$.
 - Do not include API keys, URLs, or any secret.`;
 

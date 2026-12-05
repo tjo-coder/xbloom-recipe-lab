@@ -1,5 +1,5 @@
 import { readBounded } from "./read-bounded";
-import { parseUpstreamBase, redactSecret, upstreamEndpoint, type GuardCode } from "../upstream";
+import { parseUpstreamBase, redactSecret, upstreamEndpoint, urlEmbedsSecret, type GuardCode } from "../upstream";
 
 // The bring-your-own key is forwarded to the caller's model host and discarded.
 // Do not log the request body, Authorization header, or unredacted upstream body.
@@ -24,8 +24,14 @@ function safeDetail(text: string, secret: string): string {
   return redactSecret(text, secret).replace(/\s+/g, " ").slice(0, 240);
 }
 
-function log(event: string, fields: Record<string, unknown>) {
-  console.log(JSON.stringify({ event, ...fields }));
+const LOG_FIELDS = ["ok", "host", "code", "status", "latencyMs"] as const;
+
+function log(event: string, fields: Record<string, unknown>, secret: string) {
+  const safe: Record<string, unknown> = { event };
+  for (const key of LOG_FIELDS) {
+    if (key in fields) safe[key] = fields[key];
+  }
+  console.log(redactSecret(JSON.stringify(safe), secret));
 }
 
 export async function callUpstream(options: {
@@ -38,6 +44,12 @@ export async function callUpstream(options: {
   timeoutMs?: number;
   maxBytes?: number;
 }): Promise<UpstreamSuccess | UpstreamFailure> {
+  const secret = options.apiKey;
+  if (urlEmbedsSecret(options.baseUrl, secret)) {
+    log(options.event, { ok: false, code: "credentials" }, secret);
+    return { ok: false, error: "credentials" };
+  }
+
   let endpoint: string;
   let host = "";
   try {
@@ -46,7 +58,7 @@ export async function callUpstream(options: {
     endpoint = upstreamEndpoint(base, options.leaf);
   } catch (error) {
     const code = error instanceof Error && "code" in error ? String((error as { code: string }).code) : "invalid_url";
-    log(options.event, { ok: false, code });
+    log(options.event, { ok: false, code }, secret);
     return { ok: false, error: code as GuardCode };
   }
 
@@ -67,13 +79,13 @@ export async function callUpstream(options: {
     });
   } catch (error) {
     const timeout = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
-    log(options.event, { ok: false, host, code: timeout ? "timeout" : "network" });
+    log(options.event, { ok: false, host, code: timeout ? "timeout" : "network" }, secret);
     return { ok: false, error: timeout ? "timeout" : "network" };
   }
 
   if (HOP_STATUS.has(response.status)) {
     await response.body?.cancel();
-    log(options.event, { ok: false, host, code: "redirect", status: response.status });
+    log(options.event, { ok: false, host, code: "redirect", status: response.status }, secret);
     return { ok: false, error: "redirect", status: response.status };
   }
 
@@ -81,19 +93,19 @@ export async function callUpstream(options: {
     const text = await readBounded(response, options.maxBytes ?? 200_000);
     const latencyMs = Date.now() - started;
     if (!response.ok) {
-      log(options.event, { ok: false, host, code: "upstream", status: response.status, latencyMs });
+      log(options.event, { ok: false, host, code: "upstream", status: response.status, latencyMs }, secret);
       return {
         ok: false,
         error: "upstream",
         status: response.status,
-        detail: safeDetail(text, options.apiKey),
+        detail: safeDetail(text, secret),
       };
     }
-    log(options.event, { ok: true, host, status: response.status, latencyMs });
+    log(options.event, { ok: true, host, status: response.status, latencyMs }, secret);
     return { ok: true, status: response.status, text, latencyMs };
   } catch (error) {
     const tooLarge = error instanceof Error && error.message === "upstream_too_large";
-    log(options.event, { ok: false, host, code: tooLarge ? "too_large" : "upstream" });
+    log(options.event, { ok: false, host, code: tooLarge ? "too_large" : "upstream" }, secret);
     return { ok: false, error: tooLarge ? "too_large" : "upstream" };
   }
 }
