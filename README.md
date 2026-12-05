@@ -2,9 +2,21 @@
 
 [简体中文](README.zh-CN.md)
 
-A bilingual bench for coffee recipes. Browse the samples, edit a card by hand, compare two recipes, check that the card is valid, and export a lab profile. When you want a model to draft a change, point the bench at your own OpenAI-compatible API.
+A bilingual bench for coffee recipes. Browse the samples, edit a card by hand, compare two recipes, check that the card is valid, and export a lab profile.
+
+The recommended way to work with a model here is a Grok Bot: copy the lab-operator brief into your own bot, then ask it to read, validate, and write lab recipes. If you do not have a bot, the Connection page still accepts your own OpenAI-compatible API as a fallback.
 
 This is an unofficial laboratory. It does not control an xBloom machine, and nothing you export is sent to a device.
+
+## Work with a Grok Bot
+
+A Grok Bot is the recommended way to read, validate, and write lab recipes. It works on the same cards you see in the editor, using the schema files in this repo.
+
+- Start with the operator brief: [docs/grok-bot/templates/lab-operator.md](docs/grok-bot/templates/lab-operator.md). Copy it into your own bot.
+- Read the platform guide and index: [docs/grok-bot/](docs/grok-bot/) ([简体中文](docs/grok-bot/README.zh-CN.md)).
+- Research material is maintained separately: [templates/recipe-research.md](docs/grok-bot/templates/recipe-research.md) and [guides/recipe-research.md](docs/grok-bot/guides/recipe-research.md).
+
+No bot? The Connection page with your own OpenAI-compatible API is the fallback. It is not required to browse, edit, validate, or export.
 
 ## What you can do
 
@@ -13,7 +25,7 @@ This is an unofficial laboratory. It does not control an xBloom machine, and not
 - **Compare** two recipes side by side.
 - **Validate** before export. A recipe that does not pass cannot be exported.
 - **Export** the recipe and a compiled lab profile. The profile is structured JSON for a later control layer. It is not a machine recipe.
-- **Bring your own model.** On Connection, pick a preset or type your own OpenAI-compatible base URL, add a key, and test. On a recipe, ask the model to adjust the open card or draft a new one. The result lands in the editor. Browsing, editing, validation, and export do not need a key.
+- **Bring your own model (fallback).** This is what to use when you do not have a Grok Bot. On Connection, pick a preset or type your own OpenAI-compatible base URL, add a key, and test. On a recipe, ask the model to adjust the open card or draft a new one. The result lands in the editor. Browsing, editing, validation, and export do not need a key.
 
 The API key stays in the browser and is never committed.
 
@@ -47,9 +59,9 @@ The API key stays in the browser and is never committed.
 
 ![Connection settings for an OpenAI-compatible API](docs/screenshots/connection.png)
 
-*Connection. Bring your own OpenAI-compatible API.*
+*Connection. The fallback when you do not have a Grok Bot: your own OpenAI-compatible API.*
 
-*连接。接上你自己的 OpenAI 兼容接口。*
+*连接。没有 Grok Bot 时的备选：接上你自己的 OpenAI 兼容接口。*
 
 ## Run it
 
