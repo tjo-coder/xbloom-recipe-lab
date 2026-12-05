@@ -1,8 +1,9 @@
 import { RECIPE_SCHEMA_ID, RECIPE_SCHEMA_VERSION, type Recipe } from "./schema";
 
 /**
- * Laboratory sample set. These are invented bench recipes for the demo.
- * They are not roaster menu cards and they are not machine commands.
+ * Unpublished laboratory hypotheses for the public demo.
+ * Invented bench samples: not machine-verified, not official xBloom
+ * or roaster recipes, and not commands that should be sent to hardware.
  */
 
 function at(day: number): string {
@@ -72,12 +73,12 @@ export const seedRecipes: Recipe[] = [
   sample(4, {
     id: "sample-huila-descend",
     meta: {
-      name: { zh: "慧兰粉波旁 · 阶梯降温", en: "Huila descending steps" },
+      name: { zh: "慧兰粉波旁 · 四段阶梯降温", en: "Huila descending steps, four stages" },
       intent: "sweetness",
       tags: ["Colombia", "honey", "sweetness"],
       story: {
-        zh: "实验室样本。前段高温打开糖感，之后每注降温，把粉波旁的红色水果留在中间，而不是推到苦韵。",
-        en: "A lab sample. Hot early water opens the sugars, then each pour steps down so the pink bourbon fruit stays in the middle of the cup.",
+        zh: "实验室样本。四段阶梯降温：Bloom 之后三注逐步降温，前段高温打开糖感，把粉波旁的红色水果留在中间，而不是推到苦韵。",
+        en: "A lab sample in four descending steps. After Bloom, three pours step down so the early heat opens the sugars and the pink bourbon fruit stays in the middle of the cup.",
       },
     },
     bean: {
@@ -98,12 +99,10 @@ export const seedRecipes: Recipe[] = [
     },
     brew: { vessel: "omni", doseG: 15, ratio: 15.5, grindSetting: 40, grinderRpm: 80 },
     pours: [
-      { role: "bloom", waterG: 40, temperatureC: 94, flowMlPerS: 3.2, pattern: "spiral", pauseAfterS: 35 },
-      { role: "pour", waterG: 40, temperatureC: 93, flowMlPerS: 3.3, pattern: "spiral", pauseAfterS: 8 },
-      { role: "pour", waterG: 38, temperatureC: 92, flowMlPerS: 3.3, pattern: "circular", pauseAfterS: 8 },
-      { role: "pour", waterG: 38, temperatureC: 90, flowMlPerS: 3.2, pattern: "circular", pauseAfterS: 5 },
-      { role: "pour", waterG: 38, temperatureC: 88, flowMlPerS: 3.2, pattern: "center", pauseAfterS: 5 },
-      { role: "pour", waterG: 38.5, temperatureC: 86, flowMlPerS: 3.0, pattern: "center", pauseAfterS: 0 },
+      { role: "bloom", waterG: 45, temperatureC: 94, flowMlPerS: 3.2, pattern: "spiral", pauseAfterS: 35 },
+      { role: "pour", waterG: 62.5, temperatureC: 92, flowMlPerS: 3.3, pattern: "spiral", pauseAfterS: 10 },
+      { role: "pour", waterG: 62.5, temperatureC: 89, flowMlPerS: 3.2, pattern: "circular", pauseAfterS: 8 },
+      { role: "pour", waterG: 62.5, temperatureC: 86, flowMlPerS: 3.0, pattern: "center", pauseAfterS: 0 },
     ],
   }),
   sample(6, {
@@ -195,7 +194,7 @@ export const seedRecipes: Recipe[] = [
       variety: "Catimor",
       process: "natural",
       roast: "medium",
-      elevationM: 1450,
+      elevationM: 1200,
       tastingNotes: [
         { zh: "龙眼干", en: "dried longan" },
         { zh: "红糖", en: "brown sugar" },
@@ -225,7 +224,7 @@ export const seedRecipes: Recipe[] = [
       country: { zh: "巴西", en: "Brazil" },
       region: { zh: "塞拉多", en: "Cerrado" },
       station: "Patrocínio",
-      producer: "Cerrado farm",
+      producer: "Cerrado smallholder lot",
       variety: "Yellow Bourbon",
       process: "pulped-natural",
       roast: "medium",
@@ -243,26 +242,26 @@ export const seedRecipes: Recipe[] = [
     ],
   }),
   sample(14, {
-    id: "sample-gesha-tea",
+    id: "sample-boquete-gesha",
     meta: {
-      name: { zh: "翡翠庄园瑰夏 · 细注", en: "Esmeralda gesha, small pours" },
+      name: { zh: "博克特瑰夏 · 细注", en: "Boquete gesha, small pours" },
       intent: "clarity",
       tags: ["Panama", "washed", "clarity"],
       story: {
-        zh: "实验室样本，不是竞赛复刻。Dose 15 g、Ratio 1:17、偏高 RPM，五段小水，让茶感和茉莉分开，而不是搅成一锅香气。",
-        en: "A lab sample, not a competition reprint. Dose 15 g, Ratio 1:17, higher RPM, and five small pours keep tea and jasmine in separate layers.",
+        zh: "实验室样本，不是竞赛复刻。博克特高地的独立批次水洗瑰夏，Dose 15 g、Ratio 1:17、偏高 RPM，五段小水，让茶感和茉莉分开，而不是搅成一锅香气。",
+        en: "A lab sample, not a competition reprint. An independent Boquete highland washed gesha: Dose 15 g, Ratio 1:17, higher RPM, and five small pours keep tea and jasmine in separate layers.",
       },
     },
     bean: {
-      name: { zh: "翡翠庄园 水洗瑰夏", en: "Esmeralda washed gesha" },
+      name: { zh: "博克特 水洗瑰夏", en: "Boquete washed gesha" },
       country: { zh: "巴拿马", en: "Panama" },
       region: { zh: "博克特", en: "Boquete" },
-      station: "Esmeralda",
-      producer: "Hacienda La Esmeralda",
+      station: "Highland lot",
+      producer: "Independent lot",
       variety: "Gesha",
       process: "washed",
       roast: "light",
-      elevationM: 1600,
+      elevationM: 1700,
       tastingNotes: [
         { zh: "茉莉", en: "jasmine" },
         { zh: "热带花", en: "tropical flower" },
@@ -294,7 +293,7 @@ export const seedRecipes: Recipe[] = [
       country: { zh: "印度尼西亚", en: "Indonesia" },
       region: { zh: "林东", en: "Lintong" },
       station: "Lintong",
-      producer: "Wahana lot",
+      producer: "Lintong smallholder lot",
       variety: "Typica / Timtim",
       process: "wet-hulled",
       roast: "medium-dark",
