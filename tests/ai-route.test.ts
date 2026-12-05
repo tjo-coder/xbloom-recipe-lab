@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { POST as postRecipe } from "../app/api/ai/recipe/route";
 import { POST as postTest } from "../app/api/ai/test/route";
+import { buildRecipeMessages } from "../lib/ai";
 import { seedRecipes } from "../lib/seed";
 
 const KEY = "sk-test-route-key-should-not-leak";
@@ -118,6 +119,56 @@ describe("AI proxy routes", () => {
     expect(ok.status).toBe(200);
     expect(payload.recipe.id).toBe("recipe-model-output");
     expect(JSON.stringify(payload)).not.toContain(KEY);
+  });
+
+  it("sends prior turns as context and still returns one validated recipe", async () => {
+    let sent: Array<{ role: string; content: string }> = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        sent = JSON.parse(String(init?.body)).messages;
+        const recipe = structuredClone(seedRecipes[0]);
+        return new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(recipe) } }] }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        });
+      }),
+    );
+    const response = await postRecipe(
+      jsonRequest("http://lab.local/api/ai/recipe", {
+        baseUrl: "http://127.0.0.1:4010/v1",
+        apiKey: KEY,
+        model: "lab-model",
+        mode: "adjust",
+        request: "再淡一点",
+        recipe: seedRecipes[0],
+        history: [
+          { role: "user", request: "Bloom 再长 10 秒" },
+          { role: "assistant", request: "已生成一版 · Bloom 45 秒" },
+        ],
+      }),
+    );
+    const payload = (await response.json()) as { ok?: boolean; recipe?: { id: string } };
+    expect(response.status).toBe(200);
+    expect(payload.ok).toBe(true);
+    expect(payload.recipe?.id).toBe(seedRecipes[0].id);
+    expect(sent.map((message) => message.role)).toEqual(["system", "user", "assistant", "user"]);
+    expect(sent[1]?.content).toContain("Bloom 再长 10 秒");
+    expect(sent[2]?.content).toContain("Bloom 45 秒");
+    expect(sent[3]?.content).toContain("再淡一点");
+    expect(JSON.stringify(sent)).not.toContain(KEY);
+  });
+
+  it("keeps only the most recent history turns for the model", () => {
+    const history = Array.from({ length: 20 }, (_, index) => ({
+      role: (index % 2 === 0 ? "user" : "assistant") as "user" | "assistant",
+      request: `turn-${index}`,
+    }));
+    const messages = buildRecipeMessages({ mode: "create", request: "latest", history });
+    expect(messages).toHaveLength(10);
+    expect(messages[1]?.content).toBe("turn-12");
+    expect(messages[8]?.content).toBe("turn-19");
+    expect(messages[9]?.content).toContain("latest");
   });
 
   it("redacts an encoded key and refuses a key pasted into the base URL", async () => {

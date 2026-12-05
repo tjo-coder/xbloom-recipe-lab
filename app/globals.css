@@ -385,6 +385,31 @@ button { cursor: pointer; }
   background: var(--paper-2);
 }
 .muted { color: var(--ink-soft); }
+.ai-thread { display: flex; flex-direction: column; gap: 0.4rem; }
+.ai-thread-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.ai-thread-head h3 {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  font-weight: 500;
+}
+.ai-thread-empty { margin: 0; font-size: 0.8rem; color: var(--ink-soft); }
+.ai-thread-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; max-height: 14rem; overflow-y: auto; }
+.ai-turn { display: flex; flex-direction: column; gap: 0.12rem; padding: 0.42rem 0.6rem; border-radius: 12px; }
+.ai-turn span {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.ai-turn p { margin: 0; font-size: 0.86rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ai-turn.user { background: var(--paper); border: 1px solid var(--line); }
+.ai-turn.assistant { border-left: 2px solid var(--copper); border-radius: 0 10px 10px 0; padding-left: 0.55rem; }
+.ai-turn.assistant p { color: var(--ink-soft); font-size: 0.8rem; }
 .stack { display: flex; flex-direction: column; gap: 0.8rem; }
 .pre {
   margin: 0;
