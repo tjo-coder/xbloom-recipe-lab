@@ -120,6 +120,51 @@ describe("AI proxy routes", () => {
     expect(JSON.stringify(payload)).not.toContain(KEY);
   });
 
+  it("redacts an encoded key and refuses a key pasted into the base URL", async () => {
+    const logs: string[] = [];
+    vi.spyOn(console, "log").mockImplementation((message) => logs.push(String(message)));
+    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => {
+      return new Response(`denied ${encodeURIComponent(KEY)}`, { status: 401, headers: { "content-type": "text/plain" } });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    const failed = await postTest(
+      jsonRequest("http://lab.local/api/ai/test", {
+        baseUrl: "http://127.0.0.1:4010/v1",
+        apiKey: KEY,
+        model: "lab-model",
+      }),
+    );
+    const failedBody = await failed.text();
+    expect(failed.status).toBe(502);
+    expect(failedBody).not.toContain(KEY);
+    expect(failedBody).not.toContain(encodeURIComponent(KEY));
+    expect(logs.join("\n")).not.toContain(KEY);
+    for (const line of logs) {
+      const parsed = JSON.parse(line) as Record<string, unknown>;
+      for (const field of Object.keys(parsed)) {
+        expect(["event", "ok", "host", "code", "status", "latencyMs"]).toContain(field);
+      }
+    }
+    const header = new Headers(fetchMock.mock.calls[0]?.[1]?.headers);
+    expect(header.get("authorization")).toBe(`Bearer ${KEY}`);
+
+    logs.length = 0;
+    fetchMock.mockClear();
+    const leakedUrl = await postTest(
+      jsonRequest("http://lab.local/api/ai/test", {
+        baseUrl: `http://127.0.0.1:4010/v1?api_key=${KEY}`,
+        apiKey: KEY,
+        model: "lab-model",
+      }),
+    );
+    const leakedBody = await leakedUrl.text();
+    expect(leakedUrl.status).toBe(400);
+    expect(leakedBody).toContain("credentials");
+    expect(leakedBody).not.toContain(KEY);
+    expect(logs.join("\n")).not.toContain(KEY);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it("blocks the metadata address", async () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);

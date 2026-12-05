@@ -1,4 +1,4 @@
-import { estimateSeconds, round1, targetWaterG } from "./format";
+import { round1, targetWaterG } from "./format";
 import {
   PROFILE_DISCLAIMER,
   PROFILE_FORMAT,
@@ -133,6 +133,8 @@ export async function compileProfile(input: Recipe, compiledAt = new Date().toIS
     return stage;
   });
   const waterG = targetWaterG(recipe.brew.doseG, recipe.brew.ratio);
+  const lastStage = stages[stages.length - 1];
+  const estimatedTimeS = lastStage ? round1(lastStage.startOffsetS + lastStage.durationS + lastStage.pauseAfterS) : 0;
   const profile: LabProfile = {
     format: PROFILE_FORMAT,
     formatVersion: PROFILE_VERSION,
@@ -153,8 +155,9 @@ export async function compileProfile(input: Recipe, compiledAt = new Date().toIS
     },
     stages,
     totals: {
+      // waterMl is the dose × ratio target. Stage volumes are the pours; the lab validator keeps those within 0.2 g.
       waterMl: waterG,
-      estimatedTimeS: round1(estimateSeconds(recipe.pours)),
+      estimatedTimeS,
       peakTemperatureC: Math.max(...recipe.pours.map((pour) => pour.temperatureC)),
     },
     warnings: profileWarnings(recipe),

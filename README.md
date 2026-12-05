@@ -1,16 +1,59 @@
-# xBloom Recipe Lab · 配方实验室
+# xBloom Recipe Lab
 
-A public demo for a Grok for Builders application: a coffee recipe laboratory for the xBloom machine.
+[简体中文](README.zh-CN.md)
 
-The face of the product is a bilingual bench for browsing, comparing, and editing brew recipes. Behind it is a versioned recipe document (`xbloom.lab.recipe` 1.0.0) that can be validated and compiled into an **xBloom lab profile** (`xbloom.lab.profile` 1.0.0). The profile is a structured JSON file a later control layer could consume.
+A bilingual bench for coffee recipes. Browse the samples, edit a card by hand, compare two recipes, check that the card is valid, and export a lab profile. When you want a model to draft a change, point the bench at your own OpenAI-compatible API.
 
-This is an unofficial laboratory. It does not control a machine.
+This is an unofficial laboratory. It does not control an xBloom machine, and nothing you export is sent to a device.
 
-A Grok Bot team operates the project long-term: coordination, UI, platform, and recipe research.
+## What you can do
 
-## Run it locally
+- **Browse** eight sample recipes. Each card carries the bean, roast, dose, grind, temperature, bloom, and pours. They are lab samples, not a roaster menu.
+- **Edit** by hand. Names are kept in 简体中文 and English. Dose, ratio, grind, RPM, and each pour can be changed, and the card is checked as you go.
+- **Compare** two recipes side by side.
+- **Validate** before export. A recipe that does not pass cannot be exported.
+- **Export** the recipe and a compiled lab profile. The profile is structured JSON for a later control layer. It is not a machine recipe.
+- **Bring your own model.** On Connection, pick a preset or type your own OpenAI-compatible base URL, add a key, and test. On a recipe, ask the model to adjust the open card or draft a new one. The result lands in the editor. Browsing, editing, validation, and export do not need a key.
 
-Requires Node.js 22 or newer.
+The API key stays in the browser and is never committed.
+
+## How it looks
+
+简体中文 is the default, with an English toggle in the header. Dose, Grind, Bloom, RPM, and Flow stay in English. Day and night are both part of the bench.
+
+![Recipe library in day mode, eight sample cards under a Chinese headline](docs/screenshots/library-day.png)
+
+*The recipe library. 简体中文 by default; Dose, Grind, and RPM stay in English.*
+
+*配方库。默认简体中文，Dose、Grind、RPM 仍是英文。*
+
+![The same recipe library at night](docs/screenshots/library-night.png)
+
+*The same bench at night.*
+
+*同一张实验台的夜间。*
+
+![Recipe editor with brew dials and pour controls, Bloom first](docs/screenshots/editor-pours.png)
+
+*The editor: brew dials and pour controls. Bloom is the first stage.*
+
+*编辑台：冲煮旋钮和注水控制。第一段是 Bloom。*
+
+![Side-by-side compare of two sample recipes](docs/screenshots/compare.png)
+
+*Compare. Two cards, their pours, and the values that differ.*
+
+*对照。两张卡、各自的注水，以及不一样的数值。*
+
+![Connection settings for an OpenAI-compatible API](docs/screenshots/connection.png)
+
+*Connection. Bring your own OpenAI-compatible API.*
+
+*连接。接上你自己的 OpenAI 兼容接口。*
+
+## Run it
+
+Node.js 22 or newer.
 
 ```bash
 npm install
@@ -18,94 +61,6 @@ npm run dev
 ```
 
 Open [http://127.0.0.1:3000](http://127.0.0.1:3000).
-
-Other scripts:
-
-| Script | What it does |
-| --- | --- |
-| `npm test` | Schema, compiler, library, and API-proxy tests |
-| `npm run typecheck` | TypeScript |
-| `npm run build` | Production build for Cloudflare Workers |
-| `npm run start` | Preview the production build |
-| `npm run deploy` | Build and deploy with vinext (`cf` login required) |
-
-The app is a Next.js App Router project running on [vinext](https://github.com/cloudflare/vinext), so the same `app/` tree deploys to Cloudflare Workers. `npm run dev` is the path to use for the demo. Deploy is optional and needs a Cloudflare account.
-
-## What you can do
-
-- Browse eight sample recipes. They are lab cards (bean, roast, dose, grind, temperature, bloom, and a structured pour), marked as samples, not a roaster menu.
-- Open a recipe and edit every field: names in 简体中文 and English, bean, dose, ratio, grind, RPM, and each pour. Validation runs against the recipe schema. Save keeps the card in this browser.
-- Compare two recipes.
-- Export the recipe JSON and the compiled profile JSON. The profile includes a disclaimer, stage list, hardware hints, and a SHA-256 checksum. Nothing is sent to a device.
-- Read the format on the 格式 / Format page, or open `schema/recipe-v1.schema.json` and `schema/profile-v1.schema.json`.
-
-The interface is 简体中文 by default, with an English toggle. Parameter names such as Dose, Grind, Bloom, RPM, and Flow stay in English.
-
-## Bring your own model
-
-Settings live at **连接 / Connection**. The form follows the usual local-studio pattern (provider, base URL, API key, model, then a connection test):
-
-1. Pick a preset (OpenAI, OpenRouter, Groq, Ollama) or Custom. Presets only fill the base URL and an example model id. Replace the model with one your provider actually lists.
-2. Paste your API key. A loopback base URL such as `http://127.0.0.1:11434/v1` may omit the key.
-3. Test the connection. A successful test saves the settings in this browser. You can also save without testing.
-4. On a recipe, ask the model to adjust the current card or generate a new one. The result is validated and dropped into the editor so you can keep changing it by hand.
-
-The key is stored in `localStorage` on that browser, in plaintext. Recipe and test requests are proxied by this app (`/api/ai/recipe`, `/api/ai/test`) so the browser can call an OpenAI-compatible API without CORS. The proxy forwards the key and then discards it. It does not write the key to disk, does not put it in logs, and does not echo it back. Do not put a key in the URL.
-
-No key is required to browse, edit, validate, or export.
-
-`.env.example` documents that the demo has no server secret. Do not commit a real key. `.env`, `.env.*` (except the example), and `.dev.vars` are gitignored.
-
-## In scope and out of scope
-
-In scope:
-
-- Sample library, manual editing, validation, profile compile/export
-- Bring-your-own OpenAI-compatible API for recipe help
-- A versioned JSON schema for the lab recipe and the compiled profile
-
-Out of scope:
-
-- Live machine control, Bluetooth, firmware, or sending a profile to a physical xBloom
-- Claiming that the profile matches a reverse-engineered device protocol. It does not. It is a lab format.
-
-## Where recipes live
-
-The demo does not use a database. Sample recipes ship in `lib/seed.ts`. Edits, duplicates, and generated recipes are saved in this browser (`localStorage`, key `xbloom-lab.library.v1`). That keeps `npm run dev` to a single command and gives every visitor their own bench on a public demo.
-
-D1 is the long-term shared notebook, and the path is already in the repo:
-
-- Migration: `db/d1/0001_recipes.sql`
-- Adapter: `lib/d1-repository.ts` (`listRecipeDocuments`, `upsertRecipeDocument`)
-
-It is not bound in `cloudflare.config.ts`, so local dev and a first deploy do not need a provisioned database. When the platform team wants a shared store, add a D1 binding named `DB` and call the adapter from a server route:
-
-```ts
-import { bindings } from "cf/config";
-
-// inside the worker env in cloudflare.config.ts
-DB: bindings.d1({ name: "xbloom-recipe-lab" }),
-```
-
-Apply `db/d1/0001_recipes.sql` to that database, then read `env.DB` from `cloudflare:workers` inside a route handler. Keep using the browser store for private drafts if the shared table should only hold published lab cards.
-
-## Recipe format
-
-`xbloom.lab.recipe` 1.0.0 records identity, a bilingual bean dossier, brew parameters, and pour stages. The first stage is Bloom. Pour water must match dose × ratio within 0.2 g. Grind is an integer 1–80. RPM is 60–120 in steps of 10. Temperature is Celsius (40–98), not an RT/BP machine token.
-
-`compileProfile` turns a valid recipe into `xbloom.lab.profile` 1.0.0: dose, grind, ordered stages, totals, warnings, and a checksum of the parameters and stages. Warnings fire when a value leaves bands often discussed for filter brews (grind 30–60, flow 3.0–3.5 ml/s, dose 12–18 g). They do not block export.
-
-Runtime validation is Zod (`lib/schema.ts`). The JSON Schema files are the published contract and are checked against the sample set in `npm test`.
-
-## Project layout
-
-```
-app/                 pages and the AI proxy routes
-components/          bench UI
-lib/                 schema, compiler, samples, library store
-schema/              JSON Schema for recipe v1 and profile v1
-db/d1/               D1 migration, not bound by default
-```
 
 ## License
 

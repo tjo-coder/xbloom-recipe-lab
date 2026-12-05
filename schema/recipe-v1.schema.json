@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://recipe-lab.local/schema/recipe/v1.json",
   "title": "xBloom Recipe Lab recipe",
-  "description": "Version 1.0.0 of the xBloom Recipe Lab recipe document. A lab record of bean, dose, grind, and pour stages. Not an xBloom device protocol.",
+  "description": "Version 1.0.0 of the xBloom Recipe Lab recipe document. A lab record of bean, dose, grind, and pour stages. Not an xBloom device protocol. Iced-coffee fields (ice_g, hot_water_ml, water_ml) and xbloom-ble machine fields (stage_temps, agitation, ring) are not part of this document.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema", "schemaVersion", "id", "meta", "bean", "brew", "pours"],
@@ -26,7 +26,12 @@
           ]
         }
       ],
-      "items": { "$ref": "#/$defs/pour" }
+      "items": {
+        "allOf": [
+          { "$ref": "#/$defs/pour" },
+          { "properties": { "role": { "const": "pour" } } }
+        ]
+      }
     }
   },
   "$defs": {

@@ -1,12 +1,12 @@
 -- xBloom Recipe Lab
--- Long-term D1 store for the Grok Bot team.
--- The public demo does not bind this database. Sample recipes ship in
--- lib/seed.ts and visitor edits stay in the browser. Apply this migration
--- when a shared lab notebook is ready, then construct the repository in
--- lib/d1-repository.ts with the Worker D1 binding.
+-- Shared recipe notebook. The public demo does not bind this database:
+-- samples ship in lib/seed.ts and visitor edits stay in the browser.
+-- lib/d1-repository.ts is the adapter. It stores recipe documents only.
+-- Model credentials are not a column and are rejected if attached to a document.
 --
--- Local sketch, once a binding named DB exists:
---   npx wrangler d1 execute xbloom-recipe-lab --local --file=db/d1/0001_recipes.sql
+-- Apply with the repo's Cloudflare CLI once a database exists. See the README.
+--   npx cf d1 migrations apply <database-uuid> --dir db/d1 --local
+--   npx cf d1 migrations apply <database-uuid> --dir db/d1
 
 CREATE TABLE IF NOT EXISTS recipes (
   id TEXT PRIMARY KEY,

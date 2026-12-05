@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://recipe-lab.local/schema/profile/v1.json",
   "title": "xBloom Recipe Lab executable profile",
-  "description": "Version 1.0.0 compiled profile. A structured lab document a later control layer could consume. It is not an xBloom device protocol and must not be sent to hardware.",
+  "description": "Version 1.0.0 compiled lab profile. A structured document a later control layer could read. It keeps lab context (source name, vessel, stage kind) and is not an xbloom-ble machine payload. Iced-coffee fields and machine-only fields are not added here.",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "formatVersion", "compiledAt", "disclaimer", "source", "parameters", "stages", "totals", "warnings", "checksumSha256"],
